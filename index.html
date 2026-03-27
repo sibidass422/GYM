@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IRON CORE | Modern Elite Fitness</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-red: #ff0033;
+            --deep-black: #050505;
+            --glass-red: rgba(255, 0, 51, 0.1);
+        }
+        
+        body {
+            background-color: var(--deep-black);
+            color: white;
+            font-family: 'Rajdhani', sans-serif;
+            overflow-x: hidden;
+            margin: 0;
+        }
+
+        h1, h2, h3, .brand-font {
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #000;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--primary-red);
+            border-radius: 4px;
+        }
+
+        /* Glitch Effect */
+        .glitch-wrapper {
+            position: relative;
+        }
+        .glitch-wrapper::before,
+        .glitch-wrapper::after {
+            content: attr(data-text);
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--deep-black);
+        }
+        .glitch-wrapper::before {
+            left: 2px;
+            text-shadow: -1px 0 #ff00c1;
+            clip: rect(44px, 450px, 56px, 0);
+            animation: glitch-anim 5s infinite linear alternate-reverse;
+        }
+        .glitch-wrapper::after {
+            left: -2px;
+            text-shadow: -1px 0 #00fff9;
+            clip: rect(44px, 450px, 56px, 0);
+            animation: glitch-anim2 5s infinite linear alternate-reverse;
+        }
+
+        @keyframes glitch-anim {
+            0% { clip: rect(30px, 9999px, 10px, 0); }
+            5% { clip: rect(80px, 9999px, 90px, 0); }
+            10% { clip: rect(10px, 9999px, 40px, 0); }
+            100% { clip: rect(50px, 9999px, 60px, 0); }
+        }
+        @keyframes glitch-anim2 {
+            0% { clip: rect(10px, 9999px, 80px, 0); }
+            5% { clip: rect(90px, 9999px, 10px, 0); }
+            10% { clip: rect(40px, 9999px, 20px, 0); }
+            100% { clip: rect(20px, 9999px, 60px, 0); }
+        }
+
+        /* 3D Card Tilt */
+        .tilt-card {
+            transform-style: preserve-3d;
+            transform: perspective(1000px);
+        }
+        .tilt-content {
+            transform: translateZ(20px);
+        }
+
+        /* Neon Glow */
+        .neon-border {
+            box-shadow: 0 0 10px rgba(255, 0, 51, 0.5), inset 0 0 10px rgba(255, 0, 51, 0.2);
+        }
+        
+        .neon-text {
+            text-shadow: 0 0 10px rgba(255, 0, 51, 0.8);
+        }
+
+        /* Loader */
+        #loader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            z-index: 9999;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 0.5s ease;
+        }
+        .loader-bar {
+            width: 0%;
+            height: 4px;
+            background: var(--primary-red);
+            box-shadow: 0 0 20px var(--primary-red);
+            transition: width 0.2s;
+        }
+
+        /* Canvas Background */
+        #hero-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            opacity: 0.6;
+        }
+
+        /* Navigation Glassmorphism */
+        .nav-glass {
+            background: rgba(5, 5, 5, 0.8);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 0, 51, 0.3);
+        }
+
+        /* Magnetic Button */
+        .magnetic-btn {
+            transition: transform 0.3s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-red-600 selection:text-white">
+
+    <!-- Loader -->
+    <div id="loader">
+        <div class="flex flex-col items-center gap-4 w-64">
+            <h2 class="text-2xl font-bold tracking-widest text-red-600 brand-font">LOADING SYSTEM</h2>
+            <div class="w-full h-1 bg-gray-900 rounded overflow-hidden">
+                <div id="progress-bar" class="loader-bar"></div>
+            </div>
+            <div id="loader-text" class="text-xs text-gray-500 font-mono">INITIALIZING...</div>
+        </div>
+    </div>
+
+    <!-- Navigation -->
+    <nav id="navbar" class="fixed w-full z-50 transition-all duration-300 py-4 px-6 lg:px-12 flex justify-between items-center border-b border-transparent">
+        <div class="flex items-center gap-2 cursor-pointer group">
+            <div class="w-8 h-8 bg-red-600 rounded-sm transform group-hover:rotate-45 transition-transform duration-500 flex items-center justify-center">
+                <div class="w-4 h-4 bg-black transform group-hover:rotate-90 transition-transform duration-500"></div>
+            </div>
+            <span class="text-2xl font-bold tracking-tighter brand-font group-hover:text-red-500 transition-colors">IRON<span class="text-red-600">CORE</span></span>
+        </div>
+
+        <div class="hidden md:flex items-center gap-8">
+            <a href="#home" class="text-sm font-bold tracking-widest hover:text-red-500 transition-colors relative group">
+                HOME
+                <span class="absolute -bottom-1 left-0 w-0 h-0.5 bg-red-600 transition-all group-hover:w-full"></span>
+            </a>
+            <a href="#programs" class="text-sm font-bold tracking-widest hover:text-red-500 transition-colors relative group">
+                PROGRAMS
+                <span class="absolute -bottom-1 left-0 w-0 h-0.5 bg-red-600 transition-all group-hover:w-full"></span>
+            </a>
+            <a href="#trainers" class="text-sm font-bold tracking-widest hover:text-red-500 transition-colors relative group">
+                TRAINERS
+                <span class="absolute -bottom-1 left-0 w-0 h-0.5 bg-red-600 transition-all group-hover:w-full"></span>
+            </a>
+            <a href="#pricing" class="text-sm font-bold tracking-widest hover:text-red-500 transition-colors relative group">
+                MEMBERSHIP
+                <span class="absolute -bottom-1 left-0 w-0 h-0.5 bg-red-600 transition-all group-hover:w-full"></span>
+            </a>
+        </div>
+
+        <button class="magnetic-btn px-6 py-2 border border-red-600 text-red-600 font-bold text-sm tracking-widest hover:bg-red-600 hover:text-black transition-all duration-300 clip-path-slant">
+            JOIN NOW
+        </button>
+    </nav>
+
+    <!-- Hero Section -->
+    <section id="home" class="relative h-screen w-full flex items-center justify-center overflow-hidden">
+        <canvas id="hero-canvas"></canvas>
+        
+        <div class="absolute inset-0 bg-gradient-to-b from-transparent via-black/50 to-[#050505] z-10"></div>
+        
+        <div class="relative z-20 text-center px-4 max-w-5xl mx-auto">
+            <p class="text-red-500 font-bold tracking-[0.3em] mb-4 opacity-0 translate-y-10" id="hero-subtitle">ELITE FITNESS REDEFINED</p>
+            
+            <h1 class="text-6xl md:text-8xl lg:text-9xl font-black mb-6 leading-none glitch-wrapper" data-text="FORGE YOUR" id="hero-title-1">
+                FORGE YOUR
+            </h1>
+            <h1 class="text-6xl md:text-8xl lg:text-9xl font-black text-transparent bg-clip-text bg-gradient-to-r from-red-600 to-red-900 mb-8 leading-none opacity-0 translate-y-10" id="hero-title-2">
+                DESTINY
+            </h1>
+            
+            <p class="text-gray-400 max-w-xl mx-auto mb-10 text-lg font-light opacity-0 translate-y-10" id="hero-desc">
+                Experience the next generation of physical training. Where technology meets raw power. 
+            </p>
+            
+            <div class="flex flex-col md:flex-row gap-6 justify-center items-center opacity-0 translate-y-10" id="hero-cta">
+                <button class="magnetic-btn group relative px-8 py-4 bg-red-600 text-black font-black text-lg tracking-wider overflow-hidden">
+                    <span class="relative z-10 group-hover:text-white transition-colors">START TRIAL</span>
+                    <div class="absolute inset-0 bg-black transform scale-x-0 group-hover:scale-x-100 transition-transform origin-left duration-300"></div>
+                </button>
+                <button class="magnetic-btn flex items-center gap-3 text-white font-bold tracking-wider hover:text-red-500 transition-colors">
+                    <div class="w-12 h-12 rounded-full border border-white/30 flex items-center justify-center group-hover:border-red-500 transition-colors">
+                        <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                    </div>
+                    WATCH SHOWREEL
+                </button>
+            </div>
+        </div>
+
+        <div class="absolute bottom-10 left-1/2 transform -translate-x-1/2 z-20 flex flex-col items-center gap-2 opacity-0" id="scroll-indicator">
+            <span class="text-[10px] tracking-widest text-gray-500">SCROLL</span>
+            <div class="w-[1px] h-16 bg-gradient-to-b from-red-600 to-transparent"></div>
+        </div>
+    </section>
+
+    <!-- Stats Section -->
+    <section class="py-20 border-y border-white/10 bg-black relative overflow-hidden">
+        <div class="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')] opacity-20"></div>
+        <div class="container mx-auto px-6 relative z-10">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
+                <div class="stat-item">
+                    <h3 class="text-5xl md:text-6xl font-black text-white mb-2 counter" data-target="24">0</h3>
+                    <p class="text-red-600 font-bold tracking-widest text-sm">HOUR ACCESS</p>
+                </div>
+                <div class="stat-item">
+                    <h3 class="text-5xl md:text-6xl font-black text-white mb-2 counter" data-target="50">0</h3>
+                    <p class="text-red-600 font-bold tracking-widest text-sm">EXPERT COACHES</p>
+                </div>
+                <div class="stat-item">
+                    <h3 class="text-5xl md:text-6xl font-black text-white mb-2 counter" data-target="100">0</h3>
+                    <p class="text-red-600 font-bold tracking-widest text-sm">CLASSES/WEEK</p>
+                </div>
+                <div class="stat-item">
+                    <h3 class="text-5xl md:text-6xl font-black text-white mb-2 counter" data-target="2000">0</h3>
+                    <p class="text-red-600 font-bold tracking-widest text-sm">MEMBERS</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Programs Section -->
+    <section id="programs" class="py-32 relative">
+        <div class="container mx-auto px-6">
+            <div class="flex flex-col md:flex-row justify-between items-end mb-20">
+                <div>
+                    <h2 class="text-red-600 font-bold tracking-widest mb-2">OUR DISCIPLINES</h2>
+                    <h3 class="text-4xl md:text-6xl font-black text-white">TRAINING <br/>MODULES</h3>
+                </div>
+                <div class="hidden md:block text-right">
+                    <p class="text-gray-400 max-w-xs">Select your path. Each program is designed to push your limits and reshape your physique.</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <!-- Card 1 -->
+                <div class="tilt-card group relative h-[500px] bg-gray-900 rounded-xl overflow-hidden cursor-pointer border border-white/5 hover:border-red-600/50 transition-colors duration-500">
+                    <div class="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1534438327276-14e5300c3a48?q=80&w=1470&auto=format&fit=crop')] bg-cover bg-center opacity-40 group-hover:opacity-20 group-hover:scale-110 transition-all duration-700"></div>
+                    <div class="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-transparent"></div>
+                    
+                    <div class="absolute bottom-0 left-0 w-full p-8 tilt-content">
+                        <div class="text-6xl font-black text-white/10 absolute top-[-40px] right-4 group-hover:text-red-600/20 transition-colors">01</div>
+                        <h4 class="text-3xl font-bold mb-2 text-white group-hover:text-red-500 transition-colors">HYBRID STRENGTH</h4>
+                        <p class="text-gray-400 mb-6 transform translate-y-4 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-500">Combine powerlifting with functional mobility. Build raw strength without sacrificing agility.</p>
+                        <a href="#" class="inline-flex items-center text-red-500 font-bold tracking-wider hover:gap-4 gap-2 transition-all">
+                            EXPLORE <span class="text-xl">→</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Card 2 -->
+                <div class="tilt-card group relative h-[500px] bg-gray-900 rounded-xl overflow-hidden cursor-pointer border border-white/5 hover:border-red-600/50 transition-colors duration-500">
+                    <div class="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1599058945522-28d584b6f0ff?q=80&w=1469&auto=format&fit=crop')] bg-cover bg-center opacity-40 group-hover:opacity-20 group-hover:scale-110 transition-all duration-700"></div>
+                    <div class="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-transparent"></div>
+                    
+                    <div class="absolute bottom-0 left-0 w-full p-8 tilt-content">
+                        <div class="text-6xl font-black text-white/10 absolute top-[-40px] right-4 group-hover:text-red-600/20 transition-colors">02</div>
+                        <h4 class="text-3xl font-bold mb-2 text-white group-hover:text-red-500 transition-colors">COMBAT FIT</h4>
+                        <p class="text-gray-400 mb-6 transform translate-y-4 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-500">High intensity interval training based on MMA and boxing conditioning. Burn fat, build endurance.</p>
+                        <a href="#" class="inline-flex items-center text-red-500 font-bold tracking-wider hover:gap-4 gap-2 transition-all">
+                            EXPLORE <span class="text-xl">→</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Card 3 -->
+                <div class="tilt-card group relative h-[500px] bg-gray-900 rounded-xl overflow-hidden cursor-pointer border border-white/5 hover:border-red-600/50 transition-colors duration-500">
+                    <div class="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1518611012118-696072aa579a?q=80&w=1470&auto=format&fit=crop')] bg-cover bg-center opacity-40 group-hover:opacity-20 group-hover:scale-110 transition-all duration-700"></div>
+                    <div class="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-transparent"></div>
+                    
+                    <div class="absolute bottom-0 left-0 w-full p-8 tilt-content">
+                        <div class="text-6xl font-black text-white/10 absolute top-[-40px] right-4 group-hover:text-red-600/20 transition-colors">03</div>
+                        <h4 class="text-3xl font-bold mb-2 text-white group-hover:text-red-500 transition-colors">CYBER YOGA</h4>
+                        <p class="text-gray-400 mb-6 transform translate-y-4 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-500">Recovery is key. Advanced stretching and mindfulness tech to optimize your nervous system.</p>
+                        <a href="#" class="inline-flex items-center text-red-500 font-bold tracking-wider hover:gap-4 gap-2 transition-all">
+                            EXPLORE <span class="text-xl">→</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Interactive Parallax Section -->
+    <section id="trainers" class="py-32 bg-zinc-900 relative overflow-hidden">
+        <!-- Decorative Elements -->
+        <div class="absolute top-0 right-0 w-1/3 h-full bg-red-600/5 skew-x-12 transform translate-x-20"></div>
+        <div class="absolute bottom-0 left-0 w-64 h-64 bg-red-600 rounded-full filter blur-[100px] opacity-20"></div>
+
+        <div class="container mx-auto px-6 relative z-10">
+            <div class="text-center mb-20">
+                <h2 class="text-red-600 font-bold tracking-widest mb-2">THE ARCHITECTS</h2>
+                <h3 class="text-4xl md:text-6xl font-black text-white">MEET THE TRAINERS</h3>
+            </div>
+
+            <div class="flex flex-wrap justify-center gap-10">
+                <!-- Trainer 1 -->
+                <div class="trainer-card w-full md:w-80 group relative">
+                    <div class="relative overflow-hidden rounded-2xl aspect-[3/4]">
+                        <img src="https://images.unsplash.com/photo-1567013127542-490d757e51fc?q=80&w=1374&auto=format&fit=crop" alt="Trainer" class="object-cover w-full h-full transform group-hover:scale-110 transition-transform duration-700 grayscale group-hover:grayscale-0">
+                        <div class="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent opacity-80"></div>
+                        
+                        <!-- Social Overlay -->
+                        <div class="absolute bottom-0 left-0 w-full p-6 translate-y-10 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-500">
+                            <div class="flex gap-4">
+                                <a href="#" class="w-10 h-10 rounded-full bg-white/10 backdrop-blur flex items-center justify-center hover:bg-red-600 transition-colors">IG</a>
+                                <a href="#" class="w-10 h-10 rounded-full bg-white/10 backdrop-blur flex items-center justify-center hover:bg-red-600 transition-colors">TW</a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-4 text-center">
+                        <h4 class="text-2xl font-bold text-white">ALEX "TITAN" DRAGO</h4>
+                        <p class="text-red-500 text-sm tracking-widest font-bold">STRENGTH COACH</p>
+                    </div>
+                </div>
+
+                <!-- Trainer 2 -->
+                <div class="trainer-card w-full md:w-80 group relative mt-0 md:mt-12">
+                    <div class="relative overflow-hidden rounded-2xl aspect-[3/4]">
+                        <img src="https://images.unsplash.com/photo-1605296867304-6c045ee640d1?q=80&w=1374&auto=format&fit=crop" alt="Trainer" class="object-cover w-full h-full transform group-hover:scale-110 transition-transform duration-700 grayscale group-hover:grayscale-0">
+                        <div class="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent opacity-80"></div>
+                        
+                        <div class="absolute bottom-0 left-0 w-full p-6 translate-y-10 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-500">
+                            <div class="flex gap-4">
+                                <a href="#" class="w-10 h-10 rounded-full bg-white/10 backdrop-blur flex items-center justify-center hover:bg-red-600 transition-colors">IG</a>
+                                <a href="#" class="w-10 h-10 rounded-full bg-white/10 backdrop-blur flex items-center justify-center hover:bg-red-600 transition-colors">TW</a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-4 text-center">
+                        <h4 class="text-2xl font-bold text-white">SARIAH VEX</h4>
+                        <p class="text-red-500 text-sm tracking-widest font-bold">COMBAT SPECIALIST</p>
+                    </div>
+                </div>
+
+                <!-- Trainer 3 -->
+                <div class="trainer-card w-full md:w-80 group relative">
+                    <div class="relative overflow-hidden rounded-2xl aspect-[3/4]">
+                        <img src="https://images.unsplash.com/photo-1597347343908-2937e7dcc560?q=80&w=1374&auto=format&fit=crop" alt="Trainer" class="object-cover w-full h-full transform group-hover:scale-110 transition-transform duration-700 grayscale group-hover:grayscale-0">
+                        <div class="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent opacity-80"></div>
+                        
+                        <div class="absolute bottom-0 left-0 w-full p-6 translate-y-10 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-500">
+                            <div class="flex gap-4">
+                                <a href="#" class="w-10 h-10 rounded-full bg-white/10 backdrop-blur flex items-center justify-center hover:bg-red-600 transition-colors">IG</a>
+                                <a href="#" class="w-10 h-10 rounded-full bg-white/10 backdrop-blur flex items-center justify-center hover:bg-red-600 transition-colors">TW</a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-4 text-center">
+                        <h4 class="text-2xl font-bold text-white">MARCUS STEEL</h4>
+                        <p class="text-red-500 text-sm tracking-widest font-bold">ENDURANCE PRO</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Pricing Section -->
+    <section id="pricing" class="py-32 relative">
+        <div class="container mx-auto px-6">
+            <div class="text-center mb-20">
+                <h2 class="text-red-600 font-bold tracking-widest mb-2">INVESTMENT</h2>
+                <h3 class="text-4xl md:text-6xl font-black text-white">CHOOSE YOUR GEAR</h3>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-6xl mx-auto">
+                <!-- Basic -->
+                <div class="pricing-card p-8 rounded-2xl bg-zinc-900/50 border border-white/10 hover:border-red-600/50 transition-all duration-300 hover:-translate-y-2 relative overflow-hidden group">
+                    <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-gray-600 to-transparent"></div>
+                    <h4 class="text-xl font-bold text-gray-400 mb-4">INITIATE</h4>
+                    <div class="text-4xl font-black text-white mb-6">$49<span class="text-lg text-gray-500 font-normal">/mo</span></div>
+                    <ul class="space-y-4 mb-8 text-gray-400">
+                        <li class="flex items-center gap-2"><span class="text-red-600">✓</span> Gym Access (6AM - 6PM)</li>
+                        <li class="flex items-center gap-2"><span class="text-red-600">✓</span> Locker Room</li>
+                        <li class="flex items-center gap-2"><span class="text-red-600">✓</span> 1 Group Class/Week</li>
+                    </ul>
+                    <button class="w-full py-3 border border-white/20 rounded font-bold hover:bg-white hover:text-black transition-colors">SELECT</button>
+                </div>
+
+                <!-- Pro -->
+                <div class="pricing-card p-8 rounded-2xl bg-zinc-900 border border-red-600 shadow-[0_0_30px_rgba(255,0,51,0.2)] transform md:-translate-y-4 relative overflow-hidden">
+                    <div class="absolute top-0 right-0 bg-red-600 text-black text-xs font-bold px-3 py-1 rounded-bl">POPULAR</div>
+                    <div class="absolute top-0 left-0 w-full h-1 bg-red-600"></div>
+                    <h4 class="text-xl font-bold text-red-500 mb-4">VETERAN</h4>
+                    <div class="text-5xl font-black text-white mb-6">$89<span class="text-lg text-gray-500 font-normal">/mo</span></div>
+                    <ul class="space-y-4 mb-8 text-gray-300">
+                        <li class="flex items-center gap-2"><span class="text-red-600">✓</span> 24/7 Gym Access</li>
+                        <li class="flex items-center gap-2"><span class="text-red-600">✓</span> Unlimited Classes</li>
+                        <li class="flex items-center gap-2"><span class="text-red-600">✓</span> Sauna & Spa</li>
+                        <li class="flex items-center gap-2"><span class="text-red-600">✓</span> 2 PT Sessions/Month</li>
+                    </ul>
+                    <button class="w-full py-3 bg-red-600 text-black rounded font-bold hover:bg-red-700 transition-colors">SELECT</button>
+                </div>
+
+                <!-- Elite -->
+                <div class="pricing-card p-8 rounded-2xl bg-zinc-900/50 border border-white/10 hover:border-red-600/50 transition-all duration-300 hover:-translate-y-2 relative overflow-hidden group">
+                    <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-gray-600 to-transparent"></div>
+                    <h4 class="text-xl font-bold text-gray-400 mb-4">ELITE</h4>
+                    <div class="text-4xl font-black text-white mb-6">$149<span class="text-lg text-gray-500 font-normal">/mo</span></div>
+                    <ul class="space-y-4 mb-8 text-gray-400">
+                        <li class="flex items-center gap-2"><span class="text-red-600">✓</span> All Veteran Perks</li>
+                        <li class="flex items-center gap-2"><span class="text-red-600">✓</span> Weekly Nutrition Plan</li>
+                        <li class="flex items-center gap-2"><span class="text-red-600">✓</span> Recovery Cryo Chamber</li>
+                        <li class="flex items-center gap-2"><span class="text-red-600">✓</span> Priority Booking</li>
+                    </ul>
+                    <button class="w-full py-3 border border-white/20 rounded font-bold hover:bg-white hover:text-black transition-colors">SELECT</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-black border-t border-white/10 pt-20 pb-10">
+        <div class="container mx-auto px-6">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-12 mb-16">
+                <div class="col-span-1 md:col-span-2">
+                    <div class="flex items-center gap-2 mb-6">
+                        <div class="w-8 h-8 bg-red-600 rounded-sm flex items-center justify-center">
+                            <div class="w-4 h-4 bg-black"></div>
+                        </div>
+                        <span class="text-2xl font-bold tracking-tighter brand-font">IRON<span class="text-red-600">CORE</span></span>
+                    </div>
+                    <p class="text-gray-500 max-w-sm mb-6">
+                        Forging the future of fitness. Join the elite community dedicated to pushing human performance to its absolute limit.
+                    </p>
+                    <div class="flex gap-4">
+                        <a href="#" class="w-10 h-10 rounded bg-zinc-900 flex items-center justify-center hover:bg-red-600 hover:text-black transition-colors">FB</a>
+                        <a href="#" class="w-10 h-10 rounded bg-zinc-900 flex items-center justify-center hover:bg-red-600 hover:text-black transition-colors">IG</a>
+                        <a href="#" class="w-10 h-10 rounded bg-zinc-900 flex items-center justify-center hover:bg-red-600 hover:text-black transition-colors">YT</a>
+                    </div>
+                </div>
+                
+                <div>
+                    <h5 class="text-white font-bold mb-6">EXPLORE</h5>
+                    <ul class="space-y-3 text-gray-500">
+                        <li><a href="#" class="hover:text-red-500 transition-colors">About Us</a></li>
+                        <li><a href="#" class="hover:text-red-500 transition-colors">Trainers</a></li>
+                        <li><a href="#" class="hover:text-red-500 transition-colors">Pricing</a></li>
+                        <li><a href="#" class="hover:text-red-500 transition-colors">Careers</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h5 class="text-white font-bold mb-6">LEGAL</h5>
+                    <ul class="space-y-3 text-gray-500">
+                        <li><a href="#" class="hover:text-red-500 transition-colors">Privacy Policy</a></li>
+                        <li><a href="#" class="hover:text-red-500 transition-colors">Terms of Service</a></li>
+                        <li><a href="#" class="hover:text-red-500 transition-colors">Waiver</a></li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="border-t border-white/10 pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
+                <p class="text-gray-600 text-sm">© 2026 IRON CORE GYM. ALL RIGHTS RESERVED.</p>
+                <p class="text-gray-600 text-sm">DESIGNED FOR DOMINATION.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // --- LOADER LOGIC ---
+        window.addEventListener('load', () => {
+            const loader = document.getElementById('loader');
+            const progressBar = document.getElementById('progress-bar');
+            const loaderText = document.getElementById('loader-text');
+            
+            let width = 0;
+            const interval = setInterval(() => {
+                if (width >= 100) {
+                    clearInterval(interval);
+                    loaderText.innerText = "SYSTEM READY";
+                    setTimeout(() => {
+                        loader.style.opacity = '0';
+                        setTimeout(() => {
+                            loader.style.display = 'none';
+                            initAnimations();
+                        }, 500);
+                    }, 500);
+                } else {
+                    width += Math.random() * 10;
+                    if(width > 100) width = 100;
+                    progressBar.style.width = width + '%';
+                    if(width > 30 && width < 60) loaderText.innerText = "LOADING ASSETS...";
+                    if(width > 60) loaderText.innerText = "INITIALIZING 3D ENV...";
+                }
+            }, 100);
+        });
+
+        // --- THREE.JS HERO BACKGROUND ---
+        function initThreeJS() {
+            const canvas = document.getElementById('hero-canvas');
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            const renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true });
+            
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+            // Create Particles
+            const particlesGeometry = new THREE.BufferGeometry();
+            const particlesCount = 700;
+            const posArray = new Float32Array(particlesCount * 3);
+
+            for(let i = 0; i < particlesCount * 3; i++) {
+                posArray[i] = (Math.random() - 0.5) * 15;
+            }
+
+            particlesGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+
+            const material = new THREE.PointsMaterial({
+                size: 0.02,
+                color: 0xff0033,
+                transparent: true,
+                opacity: 0.8,
+                blending: THREE.AdditiveBlending
+            });
+
+            const particlesMesh = new THREE.Points(particlesGeometry, material);
+            scene.add(particlesMesh);
+
+            camera.position.z = 3;
+
+            // Mouse interaction
+            let mouseX = 0;
+            let mouseY = 0;
+
+            document.addEventListener('mousemove', (event) => {
+                mouseX = event.clientX / window.innerWidth - 0.5;
+                mouseY = event.clientY / window.innerHeight - 0.5;
+            });
+
+            const clock = new THREE.Clock();
+
+            function animate() {
+                const elapsedTime = clock.getElapsedTime();
+
+                particlesMesh.rotation.y = elapsedTime * 0.1;
+                particlesMesh.rotation.x = mouseY * 0.5;
+                particlesMesh.rotation.y += mouseX * 0.5;
+
+                renderer.render(scene, camera);
+                requestAnimationFrame(animate);
+            }
+
+            animate();
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+        }
+
+        // --- GSAP ANIMATIONS ---
+        function initAnimations() {
+            gsap.registerPlugin(ScrollTrigger);
+
+            // Hero Animations
+            const tl = gsap.timeline();
+            tl.to("#hero-subtitle", { opacity: 1, y: 0, duration: 0.8, ease: "power3.out" })
+              .to("#hero-title-1", { opacity: 1, duration: 0.8, ease: "power3.out" }, "-=0.4")
+              .to("#hero-title-2", { opacity: 1, y: 0, duration: 0.8, ease: "power3.out" }, "-=0.6")
+              .to("#hero-desc", { opacity: 1, y: 0, duration: 0.8, ease: "power3.out" }, "-=0.6")
+              .to("#hero-cta", { opacity: 1, y: 0, duration: 0.8, ease: "power3.out" }, "-=0.6")
+              .to("#scroll-indicator", { opacity: 1, duration: 1 }, "-=0.4");
+
+            // Navbar Scroll Effect
+            ScrollTrigger.create({
+                start: "top -80",
+                end: 99999,
+                toggleClass: { className: "nav-glass", targets: "#navbar" }
+            });
+
+            // Stats Counter Animation
+            const counters = document.querySelectorAll('.counter');
+            counters.forEach(counter => {
+                const target = +counter.getAttribute('data-target');
+                gsap.to(counter, {
+                    innerHTML: target,
+                    duration: 2,
+                    snap: { innerHTML: 1 },
+                    scrollTrigger: {
+                        trigger: counter,
+                        start: "top 85%",
+                    }
+                });
+            });
+
+            // Program Cards Stagger
+            gsap.from(".tilt-card", {
+                scrollTrigger: {
+                    trigger: "#programs",
+                    start: "top 70%",
+                },
+                y: 100,
+                opacity: 0,
+                duration: 0.8,
+                stagger: 0.2,
+                ease: "power3.out"
+            });
+
+            // Trainer Cards
+            gsap.from(".trainer-card", {
+                scrollTrigger: {
+                    trigger: "#trainers",
+                    start: "top 70%",
+                },
+                scale: 0.8,
+                opacity: 0,
+                duration: 0.8,
+                stagger: 0.2,
+                ease: "back.out(1.7)"
+            });
+
+            // Pricing Cards
+            gsap.from(".pricing-card", {
+                scrollTrigger: {
+                    trigger: "#pricing",
+                    start: "top 70%",
+                },
+                y: 50,
+                opacity: 0,
+                duration: 0.8,
+                stagger: 0.2,
+                ease: "power3.out"
+            });
+
+            initThreeJS();
+        }
+
+        // --- 3D TILT EFFECT FOR CARDS ---
+        document.querySelectorAll('.tilt-card').forEach(card => {
+            card.addEventListener('mousemove', (e) => {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                
+                const centerX = rect.width / 2;
+                const centerY = rect.height / 2;
+                
+                const rotateX = ((y - centerY) / centerY) * -10; // Max rotation deg
+                const rotateY = ((x - centerX) / centerX) * 10;
+
+                card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+            });
+
+            card.addEventListener('mouseleave', () => {
+                card.style.transform = `perspective(1000px) rotateX(0) rotateY(0)`;
+            });
+        });
+
+        // --- MAGNETIC BUTTONS ---
+        document.querySelectorAll('.magnetic-btn').forEach(btn => {
+            btn.addEventListener('mousemove', (e) => {
+                const rect = btn.getBoundingClientRect();
+                const x = e.clientX - rect.left - rect.width / 2;
+                const y = e.clientY - rect.top - rect.height / 2;
+                
+                btn.style.transform = `translate(${x * 0.3}px, ${y * 0.3}px)`;
+            });
+
+            btn.addEventListener('mouseleave', () => {
+                btn.style.transform = 'translate(0px, 0px)';
+            });
+        });
+
+    </script>
+</body>
+</html>
